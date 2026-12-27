@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Tem, mas acabou</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    header {
+      background: var(--primary); color: #fff; padding: 16px 16px 12px;
+      position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .subtitle { font-size: 0.8rem; opacity: 0.9; margin-top: 2px; }
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 64px; z-index: 9; }
+    .tab {
+      flex: 1; text-align: center; padding: 12px 4px; font-size: 0.9rem; font-weight: 600;
+      color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+    .alert-box {
+      background: var(--danger-bg); color: var(--danger); border: 1px solid #fca5a5;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.85rem; display: none;
+    }
+    .suggest-box {
+      background: var(--primary-light); color: #115e59; border: 1px solid #99f6e4;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.85rem; display: none;
+    }
+    .suggest-item { display: inline-flex; align-items: center; gap: 6px; background: #fff; padding: 4px 10px; border-radius: 20px; margin: 4px 4px 0 0; font-weight: 600; cursor: pointer; border: 1px solid #5eead4; }
+    .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+    .toggle-btn { background: #fff; border: 1px solid var(--border); padding: 6px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; color: var(--text); cursor: pointer; }
+    .toggle-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .item-card {
+      background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .item-card.done { opacity: 0.55; }
+    .item-card.done .item-name { text-decoration: line-through; }
+    .item-card.overdue { border-left: 4px solid var(--danger); }
+    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; }
+    .checkbox {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--primary);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.8rem; color: #fff;
+    }
+    .item-card.done .checkbox { background: var(--primary); }
+    .item-name { font-weight: 600; font-size: 0.95rem; }
+    .item-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .item-actions { display: flex; align-items: center; gap: 6px; }
+    .move-select { font-size: 0.75rem; padding: 4px; border-radius: 6px; border: 1px solid var(--border); background: #f9fafb; color: var(--text); }
+    .del-btn { background: none; border: none; color: #9ca3af; font-size: 1.1rem; cursor: pointer; padding: 2px 6px; }
+    .add-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 10px 12px;
+      border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .add-bar input {
+      flex: 1; padding: 11px 14px; border: 1px solid var(--border); border-radius: 24px;
+      font-size: 0.95rem; outline: none; background: #f9fafb;
+    }
+    .icon-btn {
+      width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--primary);
+      color: #fff; font-size: 1.1rem; cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn.mic { background: #1f2937; }
+    .icon-btn.mic.listening { background: var(--danger); }
+    .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛒 Tem, mas acabou</h1>
+    <div class="subtitle" id="status">Conectando ao Firebase...</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-local="supermercado" onclick="mudarAba('supermercado')">Supermercado</div>
+    <div class="tab" data-local="mercadinho" onclick="mudarAba('mercadinho')">Mercadinho</div>
+    <div class="tab" data-local="internet" onclick="mudarAba('internet')">Internet</div>
+  </div>
+
+  <div class="container">
+    <div id="alert-box" class="alert-box"></div>
+    <div id="suggest-box" class="suggest-box"></div>
+
+    <div class="controls">
+      <span id="contador">0 itens</span>
+      <button id="filtro-btn" class="toggle-btn active" onclick="alternarFiltro()">Só o que falta</button>
+    </div>
+
+    <div id="lista"></div>
+  </div>
+
+  <div class="add-bar">
+    <input id="input-item" type="text" placeholder="Ex: tomate, ovo e queijo" onkeydown="if(event.key==='Enter') adicionarDoInput()" />
+    <button class="icon-btn mic" id="mic-btn" onclick="iniciarVoz()" title="Falar itens">🎤</button>
+    <button class="icon-btn" onclick="adicionarDoInput()" title="Adicionar">+</button>
+  </div>
+
+  <script>
+    // === COLE A URL DO SEU REALTIME DATABASE AQUI (sem barra no final) ===
+    const FIREBASE_URL = 'https://tem-mas-acabou-a64c0-default-rtdb.firebaseio.com';
+
+    let abaAtual = 'supermercado';
+    let soFalta = true;
+    let itens = {};
+    let memoriaLojas = {};
+    let historico = {};
+
+    async function api(caminho, metodo = 'GET', dados = null) {
+      const res = await fetch(`${FIREBASE_URL}${caminho}.json`, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json' },
+        body: dados ? JSON.stringify(dados) : null
+      });
+      return res.json();
+    }
+
+    async function carregarTudo() {
+      try {
+        const [listaRes, memRes, histRes] = await Promise.all([
+          api('/lista'),
+          api('/memoria_lojas'),
+          api('/historico')
+        ]);
+        itens = listaRes || {};
+        memoriaLojas = memRes || {};
+        historico = histRes || {};
+        document.getElementById('status').textContent = 'Sincronizado em tempo real';
+        renderizar();
+      } catch (e) {
+        document.getElementById('status').textContent = 'Erro ao conectar. Verifique a URL do Firebase.';
+      }
+    }
+
+    function mudarAba(local) {
+      abaAtual = local;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.local === local));
+      renderizar();
+    }
+
+    function alternarFiltro() {
+      soFalta = !soFalta;
+      const btn = document.getElementById('filtro-btn');
+      btn.textContent = soFalta ? 'Só o que falta' : 'Ver tudo';
+      btn.classList.toggle('active', soFalta);
+      renderizar();
+    }
+
+    function renderizar() {
+      const container = document.getElementById('lista');
+      const agora = Date.now();
+      const entries = Object.entries(itens);
+
+      // Alerta de itens com mais de 24h (geral)
+      const atrasados = entries.filter(([_, i]) => !i.comprado && (agora - (i.criadoEm || 0)) > 86400000);
+      const alertBox = document.getElementById('alert-box');
+      if (atrasados.length > 0) {
+        alertBox.style.display = 'block';
+        alertBox.innerHTML = `<strong>⏰ ${atrasados.length} item(ns) há mais de 24h:</strong> ${atrasados.map(([_, i]) => i.nome).join(', ')}. Já comprou?`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+
+      // Sugestões por recorrência
+      const suggestBox = document.getElementById('suggest-box');
+      const nomesNaLista = new Set(entries.filter(([_, i]) => !i.comprado).map(([_, i]) => i.nome.toLowerCase()));
+      const sugestoes = [];
+      for (const [nome, datas] of Object.entries(historico)) {
+        if (!Array.isArray(datas) || datas.length < 2 || nomesNaLista.has(nome)) continue;
+        const intervalos = [];
+        for (let i = 1; i < datas.length; i++) intervalos.push(datas[i] - datas[i - 1]);
+        const media = intervalos.reduce((a, b) => a + b, 0) / intervalos.length;
+        const ultima = datas[datas.length - 1];
+        if ((agora - ultima) >= media * 0.85) sugestoes.push(nome);
+      }
+      if (sugestoes.length > 0) {
+        suggestBox.style.display = 'block';
+        suggestBox.innerHTML = `<strong>💡 Sugestão baseada no tempo:</strong><br>` +
+          sugestoes.map(n => `<span class="suggest-item" onclick="adicionarRapido('${n}')">+ ${n.charAt(0).toUpperCase() + n.slice(1)}</span>`).join('');
+      } else {
+        suggestBox.style.display = 'none';
+      }
+
+      // Filtra por aba e status
+      const filtrados = entries
+        .filter(([_, i]) => (i.local || 'supermercado') === abaAtual)
+        .filter(([_, i]) => !soFalta || !i.comprado)
+        .sort((a, b) => (a[1].comprado === b[1].comprado ? (b[1].criadoEm || 0) - (a[1].criadoEm || 0) : a[1].comprado ? 1 : -1));
+
+      document.getElementById('contador').textContent = `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
+
+      if (filtrados.length === 0) {
+        container.innerHTML = `<div class="empty">Nenhum item por aqui.<br>Fale com a Alexa ou adicione abaixo.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtrados.map(([id, item]) => {
+        const horas = Math.floor((agora - (item.criadoEm || agora)) / 3600000);
+        const atrasado = !item.comprado && horas >= 24;
+        return `
+          <div class="item-card ${item.comprado ? 'done' : ''} ${atrasado ? 'overdue' : ''}">
+            <div class="item-left" onclick="alternarCheck('${id}')">
+              <div class="checkbox">${item.comprado ? '✓' : ''}</div>
+              <div>
+                <div class="item-name">${item.nome}</div>
+                <div class="item-meta">${atrasado ? `⚠️ Há ${horas}h na lista` : `Há ${horas}h`}</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <select class="move-select" onchange="moverItem('${id}', this.value)">
+                <option value="supermercado" ${item.local === 'supermercado' ? 'selected' : ''}>Super</option>
+                <option value="mercadinho" ${item.local === 'mercadinho' ? 'selected' : ''}>Merc.</option>
+                <option value="internet" ${item.local === 'internet' ? 'selected' : ''}>Net</option>
+              </select>
+              <button class="del-btn" onclick="removerItem('${id}')">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function adicionarRapido(texto) {
+      const lista = texto.split(/,|\be\b/i).map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+      for (const nome of lista) {
+        const local = memoriaLojas[nome] || abaAtual;
+        if (!memoriaLojas[nome]) {
+          memoriaLojas[nome] = local;
+          await api(`/memoria_lojas/${encodeURIComponent(nome)}`, 'PUT', local);
+        }
+        const novo = {
+          nome: nome.charAt(0).toUpperCase() + nome.slice(1),
+          local,
+          comprado: false,
+          criadoEm: Date.now()
+        };
+        const res = await api('/lista', 'POST', novo);
+        if (res && res.name) itens[res.name] = novo;
+      }
+      renderizar();
+    }
+
+    function adicionarDoInput() {
+      const input = document.getElementById('input-item');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      adicionarRapido(val);
+    }
+
+    async function alternarCheck(id) {
+      const item = itens[id];
+      if (!item) return;
+      item.comprado = !item.comprado;
+      await api(`/lista/${id}/comprado`, 'PUT', item.comprado);
+      if (item.comprado) {
+        const chave = item.nome.toLowerCase();
+        const datas = Array.isArray(historico[chave]) ? historico[chave] : [];
+        datas.push(Date.now());
+        historico[chave] = datas.slice(-10);
+        await api(`/historico/${encodeURIComponent(chave)}`, 'PUT', historico[chave]);
+      }
+      renderizar();
+    }
+
+    async function moverItem(id, novoLocal) {
+      const item = itens[id];
+      if (!item) return;
+      item.local = novoLocal;
+      await api(`/lista/${id}/local`, 'PUT', novoLocal);
+      const chave = item.nome.toLowerCase();
+      memoriaLojas[chave] = novoLocal;
+      await api(`/memoria_lojas/${encodeURIComponent(chave)}`, 'PUT', novoLocal);
+      renderizar();
+    }
+
+    async function removerItem(id) {
+      delete itens[id];
+      await api(`/lista/${id}`, 'DELETE');
+      renderizar();
+    }
+
+    function iniciarVoz() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert('Seu navegador não suporta entrada por voz.');
+      const rec = new SpeechRecognition();
+      rec.lang = 'pt-BR';
+      const btn = document.getElementById('mic-btn');
+      btn.classList.add('listening');
+      rec.onresult = (e) => adicionarRapido(e.results[0][0].transcript);
+      rec.onend = () => btn.classList.remove('listening');
+      rec.start();
+    }
+
+    carregarTudo();
+    setInterval(carregarTudo, 15000);
+  </script>
+</body>
+</html>
